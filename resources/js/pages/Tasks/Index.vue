@@ -81,6 +81,16 @@ const toggleSelection = (taskId: number) => {
 };
 
 const startEdit = (task: Task) => {
+    if (editingId.value !== null && editingId.value !== task.id) {
+        const prev = props.tasks.find(t => t.id === editingId.value);
+        if (prev && editForm.title.trim()) {
+            router.put(route('tasks.update', prev.id), {
+                title: editForm.title,
+                description: editForm.description,
+                completed: prev.completed,
+            }, { preserveScroll: true });
+        }
+    }
     editingId.value = task.id;
     editForm.title = task.title;
     editForm.description = task.description || '';
@@ -248,22 +258,40 @@ const completeSelected = () => {
 
                         <!-- Content -->
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2">
+                            <div v-if="editingId === task.id" class="space-y-2">
                                 <input
-                                    v-if="editingId === task.id"
                                     v-model="editForm.title"
                                     type="text"
-                                    @blur="saveEdit(task)"
                                     @keyup.enter="saveEdit(task)"
                                     @keyup.escape="editingId = null"
-                                    class="flex-1 rounded border border-gray-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800 dark:text-gray-100"
+                                    class="block w-full rounded border border-gray-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800 dark:text-gray-100"
                                     autofocus
                                 />
+                                <textarea
+                                    v-model="editForm.description"
+                                    @keyup.escape="editingId = null"
+                                    class="block w-full rounded border border-gray-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800 dark:text-gray-100"
+                                    rows="2"
+                                />
+                                <div class="flex gap-2">
+                                    <button
+                                        @click="saveEdit(task)"
+                                        class="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700"
+                                    >
+                                        Save
+                                    </button>
+                                    <button
+                                        @click="editingId = null"
+                                        class="rounded bg-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-300 dark:bg-neutral-700 dark:text-gray-200 dark:hover:bg-neutral-600"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                            <div v-else>
                                 <p
-                                    v-else
-                                    @click="startEdit(task)"
                                     :class="[
-                                        'flex-1 cursor-pointer font-medium hover:underline dark:text-gray-100',
+                                        'font-medium dark:text-gray-100',
                                         task.completed
                                             ? 'text-gray-700 dark:text-gray-300'
                                             : 'text-gray-900 dark:text-gray-100',
@@ -271,26 +299,18 @@ const completeSelected = () => {
                                 >
                                     {{ task.title }}
                                 </p>
+                                <p
+                                    v-if="task.description"
+                                    :class="[
+                                        'mt-1 text-sm',
+                                        task.completed
+                                            ? 'text-gray-600 dark:text-gray-400'
+                                            : 'text-gray-600 dark:text-gray-400',
+                                    ]"
+                                >
+                                    {{ task.description }}
+                                </p>
                             </div>
-                            <p
-                                v-if="task.description && editingId !== task.id"
-                                :class="[
-                                    'mt-1 text-sm',
-                                    task.completed
-                                        ? 'text-gray-600 dark:text-gray-400'
-                                        : 'text-gray-600 dark:text-gray-400',
-                                ]"
-                            >
-                                {{ task.description }}
-                            </p>
-                            <textarea
-                                v-else-if="editingId === task.id"
-                                v-model="editForm.description"
-                                @blur="saveEdit(task)"
-                                @keyup.escape="editingId = null"
-                                class="mt-2 w-full rounded border border-gray-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800 dark:text-gray-100"
-                                rows="2"
-                            />
                         </div>
 
                         <!-- Complete/Undo button -->
@@ -316,6 +336,15 @@ const completeSelected = () => {
                             ]"
                         >
                             {{ isDeleting === task.id ? '...' : 'Delete' }}
+                        </button>
+
+                        <!-- Edit button -->
+                        <button
+                            @click="startEdit(task)"
+                            :disabled="editingId === task.id"
+                            class="flex-shrink-0 text-sm font-medium text-black hover:text-gray-700 hover:underline disabled:opacity-50 disabled:no-underline dark:text-gray-100 dark:hover:text-gray-300"
+                        >
+                            Edit
                         </button>
                     </div>
                 </div>
