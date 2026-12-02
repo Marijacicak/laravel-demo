@@ -13,7 +13,13 @@ Route::get('/', function () {
 
 
 Route::get('dashboard', function () {
-    return Inertia::render('Dashboard');
+    $user = auth()->user();
+    $taskStats = [
+        'completed' => $user->tasks()->where('completed', true)->count(),
+        'todo' => $user->tasks()->where('completed', false)->count(),
+    ];
+
+    return Inertia::render('Dashboard', ['taskStats' => $taskStats]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 // group => same middleware to multiple routes
