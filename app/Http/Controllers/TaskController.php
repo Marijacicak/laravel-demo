@@ -44,8 +44,7 @@ class TaskController extends Controller
         // Update the task with validated form data (title, description, completed status)
         $task->update($request->validated());
 
-        // Redirect back to the previous page (preserves current pagination page)
-        return redirect()->back();
+        return redirect()->route('tasks.index');
     }
 
     public function destroy(Task $task)
@@ -54,7 +53,7 @@ class TaskController extends Controller
 
         $task->delete();
 
-        return redirect()->back();
+        return redirect()->route('tasks.index');
     }
 
     public function bulkDelete()
@@ -63,7 +62,7 @@ class TaskController extends Controller
 
         auth()->user()->tasks()->whereIn('id', $ids)->delete();
 
-        return redirect()->back();
+        return redirect()->route('tasks.index');
     }
 
     public function bulkComplete()
@@ -72,6 +71,6 @@ class TaskController extends Controller
 
         auth()->user()->tasks()->whereIn('id', $ids)->update(['completed' => true]);
 
-        return redirect()->back();
+        return redirect()->route('tasks.index');
     }
 }
