@@ -11,8 +11,8 @@ class TaskController extends Controller
 {
     public function index()
     {
-        // Get rows per page from URL query param, validate it's one of the allowed values, default to 3
-        $perPage = in_array(request('perPage'), [3, 5, 10]) ? request('perPage') : 3;
+        // Get rows per page from URL query param, cast to int, validate it's one of the allowed values, default to 3
+        $perPage = in_array((int) request('perPage'), [3, 5, 10]) ? (int) request('perPage') : 3;
 
         // Get all tasks for the authenticated user
         $tasks = auth()->user()->tasks()
