@@ -22,6 +22,10 @@ Route::get('dashboard', function () {
     return Inertia::render('Dashboard', ['taskStats' => $taskStats]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
+Route::get('stopwatch', function () {
+    return Inertia::render('Stopwatch');
+})->middleware(['auth', 'verified'])->name('stopwatch');
+
 // group => same middleware to multiple routes
 Route::middleware(['auth', 'verified'])->group(function () {
     // resource => Instead of manually defining every CRUD route, Laravel can generate them automatically. (7 of them)
