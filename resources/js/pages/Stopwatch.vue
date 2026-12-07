@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Stopwatch page with start/stop/lap timer functionality using Vue 3 Composition API
+// Displays time in MM:SS.ms format, iOS-style controls, and lap tracking table
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
@@ -6,6 +8,7 @@ import { Head } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+// Track individual lap splits: lap number, cumulative time, and time since last lap
 interface Lap {
     number: number;
     totalTime: number;
@@ -19,11 +22,13 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
+// State: running status, elapsed milliseconds, and recorded laps
 const isRunning = ref(false);
 const elapsedTime = ref(0);
 const laps = ref<Lap[]>([]);
 let intervalId: number | null = null;
 
+// Convert milliseconds to MM:SS.ms display format
 const formatTime = (ms: number): string => {
     const totalSeconds = Math.floor(ms / 1000);
     const minutes = Math.floor(totalSeconds / 60);
@@ -33,17 +38,20 @@ const formatTime = (ms: number): string => {
     return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(milliseconds).padStart(2, '0')}`;
 };
 
+// Reactive display time formatted for the UI
 const displayTime = computed(() => formatTime(elapsedTime.value));
 
+// Begin timing: increment elapsedTime every 10ms
 const start = () => {
     if (isRunning.value) return;
     isRunning.value = true;
 
     intervalId = window.setInterval(() => {
         elapsedTime.value += 10;
-    }, 10);
+    }, 10); // 10ms interval for smooth millisecond precision
 };
 
+// Pause timing and clear the interval
 const stop = () => {
     if (!isRunning.value) return;
     isRunning.value = false;
@@ -54,12 +62,14 @@ const stop = () => {
     }
 };
 
+// Stop timer and clear all state (time and laps)
 const reset = () => {
     stop();
     elapsedTime.value = 0;
     laps.value = [];
 };
 
+// Record current lap: calculate split time (elapsed - previous total) and add to table
 const addLap = () => {
     if (!isRunning.value) return;
 
@@ -73,6 +83,7 @@ const addLap = () => {
     });
 };
 
+// Cleanup: clear timer interval when component unmounts to prevent memory leaks
 onBeforeUnmount(() => {
     if (intervalId !== null) {
         clearInterval(intervalId);
