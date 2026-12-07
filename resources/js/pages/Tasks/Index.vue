@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, reactive } from 'vue';
 
 interface Task {
@@ -11,9 +11,34 @@ interface Task {
     completed: boolean;
 }
 
+interface PaginationLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
+interface PaginatedTasks {
+    data: Task[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    per_page: number;
+    from: number;
+    to: number;
+    path: string;
+    links: PaginationLink[];
+}
+
 const props = defineProps<{
-    tasks: Task[];
+    tasks: PaginatedTasks;
+    perPage: number;
 }>();
+
+const perPageOptions = [3, 5, 10];
+
+const handlePerPageChange = (newPerPage: number) => {
+    router.visit(route('tasks.index', { perPage: newPerPage }));
+};
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Tasks', href: '/tasks' },
@@ -42,7 +67,7 @@ const allSelected = ref(false);
 const toggleAllSelected = () => {
     allSelected.value = !allSelected.value;
     if (allSelected.value) {
-        selectedIds.value = new Set(props.tasks.map(t => t.id));
+        selectedIds.value = new Set(props.tasks.data.map(t => t.id));
     } else {
         selectedIds.value.clear();
     }
@@ -77,12 +102,12 @@ const toggleSelection = (taskId: number) => {
         selectedIds.value.add(taskId);
     }
     // Update allSelected state
-    allSelected.value = selectedIds.value.size === props.tasks.length && props.tasks.length > 0;
+    allSelected.value = selectedIds.value.size === props.tasks.data.length && props.tasks.data.length > 0;
 };
 
 const startEdit = (task: Task) => {
     if (editingId.value !== null && editingId.value !== task.id) {
-        const prev = props.tasks.find(t => t.id === editingId.value);
+        const prev = props.tasks.data.find(t => t.id === editingId.value);
         if (prev && editForm.title.trim()) {
             router.put(route('tasks.update', prev.id), {
                 title: editForm.title,
@@ -204,7 +229,7 @@ const completeSelected = () => {
                 <div class="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
                     <div class="flex items-center gap-3">
                         <input
-                            v-if="tasks.length"
+                            v-if="tasks.data.length"
                             type="checkbox"
                             :checked="allSelected"
                             @change="toggleAllSelected"
@@ -213,7 +238,7 @@ const completeSelected = () => {
                         />
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
                             My Tasks
-                            <span class="ml-2 text-sm font-normal text-gray-500">({{ tasks.length }})</span>
+                            <span class="ml-2 text-sm font-normal text-gray-500">({{ tasks.total }})</span>
                         </h2>
                     </div>
 
@@ -237,9 +262,9 @@ const completeSelected = () => {
                 </div>
 
                 <!-- Tasks list -->
-                <div v-if="tasks.length" class="space-y-2">
+                <div v-if="tasks.data.length" class="space-y-2">
                     <div
-                        v-for="task in tasks"
+                        v-for="task in tasks.data"
                         :key="task.id"
                         :class="[
                             'flex items-start gap-4 rounded-lg border p-4 transition-colors',
@@ -346,6 +371,65 @@ const completeSelected = () => {
                         >
                             Edit
                         </button>
+                    </div>
+                </div>
+
+                <!-- Pagination controls -->
+                <div v-if="tasks.data.length" class="mt-6 flex flex-col items-center justify-center gap-4">
+                    <div class="flex flex-wrap justify-center gap-1">
+                        <!-- Previous page button -->
+                        <Link
+                            v-if="tasks.current_page > 1"
+                            :href="tasks.links[0].url || '#'"
+                            class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-neutral-700 dark:text-gray-300 dark:hover:bg-neutral-800"
+                        >
+                            ← Prev
+                        </Link>
+
+                        <!-- Page number links -->
+                        <button
+                            v-for="link in tasks.links.slice(1, -1)"
+                            :key="link.label"
+                            :class="[
+                                'rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                                link.active
+                                    ? 'bg-blue-600 text-white'
+                                    : 'border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-neutral-700 dark:text-gray-300 dark:hover:bg-neutral-800',
+                            ]"
+                            :disabled="link.url === null"
+                            @click="link.url && router.visit(link.url)"
+                        >
+                            {{ link.label }}
+                        </button>
+
+                        <!-- Next page button -->
+                        <Link
+                            v-if="tasks.current_page < tasks.last_page"
+                            :href="tasks.links[tasks.links.length - 1].url || '#'"
+                            class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-neutral-700 dark:text-gray-300 dark:hover:bg-neutral-800"
+                        >
+                            Next →
+                        </Link>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                            Page {{ tasks.current_page }} of {{ tasks.last_page }}
+                        </p>
+                        <div class="flex items-center gap-2">
+                            <label for="perPage" class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Rows per page:
+                            </label>
+                            <select
+                                id="perPage"
+                                :value="perPage"
+                                @change="(e) => handlePerPageChange(Number((e.target as HTMLSelectElement).value))"
+                                class="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-gray-300"
+                            >
+                                <option v-for="option in perPageOptions" :key="option" :value="option">
+                                    {{ option }}
+                                </option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
