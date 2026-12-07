@@ -1,8 +1,16 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
-import PlaceholderPattern from '../components/PlaceholderPattern.vue';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+interface Lap {
+    number: number;
+    totalTime: number;
+    lapTime: number;
+}
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -10,6 +18,66 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: '/stopwatch',
     },
 ];
+
+const isRunning = ref(false);
+const elapsedTime = ref(0);
+const laps = ref<Lap[]>([]);
+let intervalId: number | null = null;
+
+const formatTime = (ms: number): string => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const milliseconds = Math.floor((ms % 1000) / 10);
+
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(milliseconds).padStart(2, '0')}`;
+};
+
+const displayTime = computed(() => formatTime(elapsedTime.value));
+
+const start = () => {
+    if (isRunning.value) return;
+    isRunning.value = true;
+
+    intervalId = window.setInterval(() => {
+        elapsedTime.value += 10;
+    }, 10);
+};
+
+const stop = () => {
+    if (!isRunning.value) return;
+    isRunning.value = false;
+
+    if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+    }
+};
+
+const reset = () => {
+    stop();
+    elapsedTime.value = 0;
+    laps.value = [];
+};
+
+const addLap = () => {
+    if (!isRunning.value) return;
+
+    const previousTotal = laps.value.length > 0 ? laps.value[laps.value.length - 1].totalTime : 0;
+    const lapTime = elapsedTime.value - previousTotal;
+
+    laps.value.push({
+        number: laps.value.length + 1,
+        totalTime: elapsedTime.value,
+        lapTime,
+    });
+};
+
+onBeforeUnmount(() => {
+    if (intervalId !== null) {
+        clearInterval(intervalId);
+    }
+});
 </script>
 
 <template>
@@ -17,12 +85,62 @@ const breadcrumbs: BreadcrumbItem[] = [
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-            <div class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                <div class="flex flex-col h-full p-4">
-                    <h1 class="text-2xl font-bold mb-4">Stopwatch</h1>
-                    <PlaceholderPattern />
-                </div>
-            </div>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Stopwatch</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div class="flex flex-col items-center gap-8">
+                        <!-- Timer Display -->
+                        <div class="text-6xl font-mono font-bold tracking-wider">
+                            {{ displayTime }}
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex gap-4">
+                            <template v-if="isRunning">
+                                <Button @click="stop" size="lg" variant="destructive">
+                                    Stop
+                                </Button>
+                                <Button @click="addLap" size="lg" variant="outline">
+                                    Lap
+                                </Button>
+                            </template>
+                            <template v-else>
+                                <Button @click="reset" size="lg" variant="outline" :disabled="elapsedTime === 0">
+                                    Reset
+                                </Button>
+                                <Button @click="start" size="lg">
+                                    Start
+                                </Button>
+                            </template>
+                        </div>
+
+                        <!-- Laps Table -->
+                        <div v-if="laps.length > 0" class="w-full mt-8">
+                            <h3 class="text-lg font-semibold mb-4">Laps</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm">
+                                    <thead class="border-b">
+                                        <tr>
+                                            <th class="text-left py-2 px-4">Lap</th>
+                                            <th class="text-right py-2 px-4">Lap Time</th>
+                                            <th class="text-right py-2 px-4">Total Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="lap in laps" :key="lap.number" class="border-b hover:bg-muted">
+                                            <td class="py-2 px-4">{{ lap.number }}</td>
+                                            <td class="text-right py-2 px-4">{{ formatTime(lap.lapTime) }}</td>
+                                            <td class="text-right py-2 px-4">{{ formatTime(lap.totalTime) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
         </div>
     </AppLayout>
 </template>
