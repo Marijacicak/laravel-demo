@@ -14,6 +14,7 @@ class TaskController extends Controller
         // Get rows per page from URL query param, cast to int, validate it's one of the allowed values, default to 3
         $perPage = in_array((int) request('perPage'), [3, 5, 10]) ? (int) request('perPage') : 3;
 
+        // method chaining (with ->)
         // Get all tasks for the authenticated user
         $tasks = auth()->user()->tasks()
             // Sort tasks by newest first (most recently created at top)
@@ -21,6 +22,9 @@ class TaskController extends Controller
             // Paginate results with the user-selected rows per page
             ->paginate($perPage)
             // Append perPage to pagination links so it's preserved when clicking page numbers
+            // request() – accesses the current HTTP request.
+            // query() – retrieves query parameters from the URL.
+            // appends() – adds those parameters to pagination links.
             ->appends(request()->query());
 
         // Render the Tasks/Index Vue component and pass the paginated tasks data and perPage value
