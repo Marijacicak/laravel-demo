@@ -56,3 +56,10 @@ Inside Docker, `localhost:8080` doesn't work. The custom provider uses:
 - **Server-side**: `http://keycloak:8080` (Docker service name)
 
 This prevents token issuer mismatches between browser and server.
+
+Analogy: Keycloak is the bank. Socialite is your app's representative who talks to the bank, follows the OAuth protocol, and handles the paperwork.
+
+You need both:
+
+Keycloak validates credentials and issues tokens
+Socialite knows how to talk to Keycloak properly (builds URLs, makes calls, handles security)
