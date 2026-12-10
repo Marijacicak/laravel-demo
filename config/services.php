@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'keycloak' => [
+        'base_url' => env('KEYCLOAK_BASE_URL', 'http://localhost:8080'),
+        'internal_base_url' => env('KEYCLOAK_INTERNAL_BASE_URL'),
+        'realms' => env('KEYCLOAK_REALM', 'laravel'),
+        'client_id' => env('KEYCLOAK_CLIENT_ID'),
+        'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
+        'redirect' => env('KEYCLOAK_REDIRECT_URI', '/auth/keycloak/callback'),
+    ],
+
 ];

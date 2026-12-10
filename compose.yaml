@@ -23,6 +23,18 @@ services:
             - sail
         depends_on:
             - pgsql
+    keycloak:
+        image: 'quay.io/keycloak/keycloak:26.8.2'
+        command: start-dev
+        environment:
+            KC_BOOTSTRAP_ADMIN_USERNAME: admin
+            KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+            KC_HOSTNAME: 'http://localhost:8080'
+            KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
+        ports:
+            - '8080:8080'
+        networks:
+            - sail
     pgsql:
         image: 'postgres:18-alpine'
         ports:

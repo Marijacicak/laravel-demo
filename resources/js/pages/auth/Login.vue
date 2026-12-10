@@ -25,6 +25,10 @@ const submit = () => {
         onFinish: () => form.reset('password'),
     });
 };
+
+const loginWithKeycloak = () => {
+    window.location.href = route('auth.keycloak');
+};
 </script>
 
 <template>
@@ -87,5 +91,22 @@ const submit = () => {
                 <TextLink :href="route('register')" :tabindex="5">Sign up</TextLink>
             </div>
         </form>
+
+        <div class="relative mt-6">
+            <div class="absolute inset-0 flex items-center">
+                <span class="w-full border-t border-gray-300" />
+            </div>
+            <div class="relative flex justify-center text-sm">
+                <span class="bg-white px-2 text-muted-foreground">Or continue with</span>
+            </div>
+        </div>
+
+        <button
+            type="button"
+            class="mt-6 inline-flex w-full items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+            @click="loginWithKeycloak"
+        >
+            Login with Keycloak
+        </button>
     </AuthBase>
 </template>
